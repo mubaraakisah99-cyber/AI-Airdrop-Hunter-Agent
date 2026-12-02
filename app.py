@@ -157,6 +157,20 @@ Unverified Projects
 
 <h2>{{ p.name }}</h2>
 
+<p class="muted">{{ p.description }}</p>
+
+<p class="muted">
+<strong>Discovery:</strong> {{ p.discovery_status }}
+</p>
+
+{% if p.github_url %}
+<p><a href="{{ p.github_url }}" target="_blank" rel="noopener noreferrer">View GitHub Repository</a></p>
+{% endif %}
+
+{% if p.website_url %}
+<p><a href="{{ p.website_url }}" target="_blank" rel="noopener noreferrer">Project Website</a></p>
+{% endif %}
+
 <div class="line">
 <span>Evidence score</span>
 <span class="score">{{ p.score }}/100</span>
@@ -231,17 +245,26 @@ def home():
         gaps = agent.detect_risk(project)
         unverified = agent.get_unverified_evidence(project)
 
-        rows.append({
-            "name": project.get("name", "Unknown"),
-            "stars": project.get("stars", 0),
-            "score": score,
-            "gaps": gaps,
-            "gap_count": len(gaps),
-            "unverified_evidence": unverified,
-            "unverified_count": len(unverified),
-            "gap_level": agent.get_risk_level(project),
-            "recommendation": agent.recommend_project(project),
-        })
+        
+rows.append({
+    "name": project.get("name", "Unknown"),
+    "stars": project.get("stars", 0),
+    "score": score,
+    "gaps": gaps,
+    "gap_count": len(gaps),
+    "unverified_evidence": unverified,
+    "unverified_count": len(unverified),
+    "gap_level": agent.get_risk_level(project),
+    "recommendation": agent.recommend_project(project),
+    "description": project.get("description") or "No description available.",
+    "github_url": project.get("github_url", ""),
+    "website_url": project.get("website_url", ""),
+    "discovery_status": project.get(
+        "discovery_status",
+        "Needs Review"
+    )
+})
+
 
     return render_template_string(
         PAGE,
