@@ -84,14 +84,14 @@ def discover_projects():
     )
 
     keywords = [
-        "airdrop",
-        "testnet",
-        "web3",
-        "points",
-        "rewards",
-        "quest",
-        "incentive",
-        "campaign"
+    "airdrop",
+    "testnet",
+    "crypto rewards",
+    "web3 quest",
+    "blockchain rewards",
+    "token rewards",
+    "incentivized testnet",
+    "token campaign"
     ]
 
     try:
@@ -118,13 +118,26 @@ def discover_projects():
                 if word in text
             ]
 
-            if not matches:
+            
+            strong_keywords = [
+                "airdrop",
+                "testnet",
+                "crypto rewards",
+                "web3 quest",
+                "blockchain rewards",
+                "token rewards",
+                "incentivized testnet",
+                "token campaign"
+            ]
+
+            if not any(word in text for word in strong_keywords):
                 continue
 
             if name in seen:
                 continue
 
             seen.add(name)
+
 
             new_projects.append({
                 "name": name,
