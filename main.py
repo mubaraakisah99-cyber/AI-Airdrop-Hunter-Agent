@@ -183,9 +183,11 @@ def get_unverified_evidence(project):
 
 # 8. EVIDENCE GAP LEVEL
 
+
 def get_risk_level(project):
 
     risks = detect_risk(project)
+    unverified = get_unverified_evidence(project)
 
     if len(risks) >= 3:
         return "Many Evidence Gaps"
@@ -193,7 +195,11 @@ def get_risk_level(project):
     elif len(risks) >= 1:
         return "Some Evidence Gaps"
 
-    return "No Listed Evidence Gaps"
+    elif len(unverified) > 0:
+        return "Unverified - Needs Review"
+
+    return "No Confirmed Evidence Gaps"
+
 
 
 # 9. RECOMMENDATION
