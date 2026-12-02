@@ -67,106 +67,109 @@ EVIDENCE_CHECKS = {
 # 3. DISCOVER PROJECTS FROM GITHUB
 
 
+
 def discover_projects():
+    """Find public GitHub repositories related to airdrops and rewards."""
 
-    params = urllib.parse.urlencode({
-        "q": "airdrop OR testnet OR points",
-        "sort": "updated",
-        "order": "desc",
-        "per_page": 30
-    })
+    queries = [
+        "airdrop",
+        '"testnet" rewards',
+        '"web3" quest rewards',
+        '"points campaign" crypto'
+    ]
 
-    url = "https://api.github.com/search/repositories?" + params
-
-    request = urllib.request.Request(
-        url,
-        headers={"User-Agent": "AI-Airdrop-Hunter-Agent"}
-    )
+    new_projects = []
+    seen = set()
 
     keywords = [
-    "airdrop",
-    "testnet",
-    "crypto rewards",
-    "web3 quest",
-    "blockchain rewards",
-    "token rewards",
-    "incentivized testnet",
-    "token campaign"
+        "airdrop",
+        "air drop",
+        "testnet rewards",
+        "testnet points",
+        "crypto rewards",
+        "web3 quest",
+        "quest rewards",
+        "token rewards",
+        "points campaign",
+        "incentivized testnet",
+        "retroactive rewards"
     ]
 
     try:
-        with urllib.request.urlopen(request, timeout=15) as response:
-            data = json.loads(response.read().decode("utf-8"))
-
-        new_projects = []
-        seen = set()
-
-        for item in data.get("items", []):
-
-            name = item.get("full_name", "Unknown")
-            description = item.get("description") or ""
-            topics = item.get("topics", [])
-
-            text = (
-                name + " " +
-                description + " " +
-                " ".join(topics)
-            ).lower()
-
-            matches = [
-                word for word in keywords
-                if word in text
-            ]
-
-            
-            strong_keywords = [
-                "airdrop",
-                "testnet",
-                "crypto rewards",
-                "web3 quest",
-                "blockchain rewards",
-                "token rewards",
-                "incentivized testnet",
-                "token campaign"
-            ]
-
-            if not any(word in text for word in strong_keywords):
-                continue
-
-            if name in seen:
-                continue
-
-            seen.add(name)
-
-
-            new_projects.append({
-                "name": name,
-                "stars": item.get("stargazers_count", 0),
-                "safety_score": 0,
-                "official_website": None,
-                "website_url": item.get("homepage") or "",
-                "official_x": None,
-                "documentation": None,
-                "security_review": None,
-                "github_url": item.get("html_url", ""),
-                "description": description,
-                "topics": topics,
-                "discovery_matches": matches,
-                "discovery_status": "Potential Match - Needs Review"
+        for query in queries:
+            params = urllib.parse.urlencode({
+                "q": query + " is:public fork:false",
+                "sort": "updated",
+                "order": "desc",
+                "per_page": 30
             })
 
-        if new_projects:
-            print("Discovery successful!")
-            print("Potential projects found:", len(new_projects))
-            return new_projects
+            url = "https://api.github.com/search/repositories?" + params
 
-        print("No matching projects found.")
+            request = urllib.request.Request(
+                url,
+                headers={"User-Agent": "AI-Airdrop-Hunter-Agent"}
+            )
+
+            with urllib.request.urlopen(request, timeout=20) as response:
+                data = json.loads(response.read().decode("utf-8"))
+
+            for item in data.get("items", []):
+                name = item.get("full_name", "Unknown")
+
+                if name in seen:
+                    continue
+
+                description = item.get("description") or ""
+                topics = item.get("topics", [])
+
+                searchable = (
+                    name + " " + description + " " +
+                    " ".join(topics)
+                ).lower()
+
+                matches = [
+                    word for word in keywords
+                    if word in searchable
+                ]
+
+                if not matches:
+                    continue
+
+                # A generic testnet mention is not enough.
+                if "testnet" in searchable and not any(
+                    word in searchable
+                    for word in [
+                        "reward", "rewards", "points",
+                        "quest", "airdrop", "incentiv"
+                    ]
+                ):
+                    continue
+
+                seen.add(name)
+
+                new_projects.append({
+                    "name": name,
+                    "stars": item.get("stargazers_count", 0),
+                    "safety_score": 0,
+                    "official_website": None,
+                    "website_url": item.get("homepage") or "",
+                    "official_x": None,
+                    "documentation": None,
+                    "security_review": None,
+                    "github_url": item.get("html_url", ""),
+                    "description": description,
+                    "topics": topics,
+                    "discovery_matches": matches,
+                    "discovery_status": "Potential Match - Needs Review"
+                })
+
+        return new_projects[:30]
 
     except Exception as error:
         print("GitHub Discovery Error:", error)
+        return []
 
-    print("Using sample projects.")
-    return projects
 
 
 
@@ -387,6 +390,7 @@ def read_report():
 
 # 14. DASHBOARD
 
+
 def show_dashboard(project_list):
 
     no_gaps = 0
@@ -400,7 +404,7 @@ def show_dashboard(project_list):
         gap = get_risk_level(project)
 
         if gap == "No Confirmed Evidence Gaps":
-    no_gaps += 1
+            no_gaps += 1
         elif gap == "Some Evidence Gaps":
             some_gaps += 1
         elif gap == "Many Evidence Gaps":
@@ -412,15 +416,15 @@ def show_dashboard(project_list):
         if recommend_project(project) == "Candidate for Further Review":
             candidates += 1
 
-    print("\nAI AIRDROP HUNTER DASHBOARD")
+    print("\\nAI AIRDROP HUNTER DASHBOARD")
     print("===========================")
-
     print("Total Projects:", len(project_list))
     print("No Confirmed Gaps:", no_gaps)
     print("Some Evidence Gaps:", some_gaps)
     print("Many Evidence Gaps:", many_gaps)
     print("Projects With Unverified Evidence:", unverified)
     print("Candidates for Further Review:", candidates)
+
 
 
 # 15. PROJECT RANKING
