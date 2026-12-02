@@ -399,8 +399,8 @@ def show_dashboard(project_list):
 
         gap = get_risk_level(project)
 
-        if gap == "No Listed Evidence Gaps":
-            no_gaps += 1
+        if gap == "No Confirmed Evidence Gaps":
+    no_gaps += 1
         elif gap == "Some Evidence Gaps":
             some_gaps += 1
         elif gap == "Many Evidence Gaps":
