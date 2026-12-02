@@ -72,10 +72,11 @@ def discover_projects():
     """Find public GitHub repositories related to airdrops and rewards."""
 
     queries = [
-        "airdrop",
-        '"testnet" rewards',
-        '"web3" quest rewards',
-        '"points campaign" crypto'
+    '"crypto airdrop" blockchain',
+    '"web3 airdrop" token',
+    '"blockchain testnet rewards"',
+    '"web3 points campaign"',
+    '"token incentive" blockchain'
     ]
 
     new_projects = []
