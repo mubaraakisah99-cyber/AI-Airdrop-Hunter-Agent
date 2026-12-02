@@ -126,7 +126,7 @@ Projects scanned
 </div>
 
 <div class="stat">
-No listed evidence gaps
+No confirmed evidence gaps
 <strong>{{ no_gaps }}</strong>
 </div>
 
@@ -247,14 +247,17 @@ def home():
         PAGE,
         projects=rows,
         no_gaps=sum(
-            1 for p in rows if p["gap_count"] == 0
-        ),
-        some_gaps=sum(
-            1 for p in rows if 1 <= p["gap_count"] <= 2
-        ),
-        many_gaps=sum(
-            1 for p in rows if p["gap_count"] >= 3
-        ),
+    1 for p in rows
+    if p["gap_level"] == "No Confirmed Evidence Gaps"
+),
+some_gaps=sum(
+    1 for p in rows
+    if p["gap_level"] == "Some Evidence Gaps"
+),
+many_gaps=sum(
+    1 for p in rows
+    if p["gap_level"] == "Many Evidence Gaps"
+),
         unverified_projects=sum(
             1 for p in rows if p["unverified_count"] > 0
         ),
