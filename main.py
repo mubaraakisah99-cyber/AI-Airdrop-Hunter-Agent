@@ -66,13 +66,14 @@ EVIDENCE_CHECKS = {
 
 # 3. DISCOVER PROJECTS FROM GITHUB
 
+
 def discover_projects():
 
     params = urllib.parse.urlencode({
-        "q": "airdrop blockchain",
-        "sort": "stars",
+        "q": "airdrop OR testnet OR points",
+        "sort": "updated",
         "order": "desc",
-        "per_page": 10
+        "per_page": 30
     })
 
     url = "https://api.github.com/search/repositories?" + params
@@ -82,16 +83,51 @@ def discover_projects():
         headers={"User-Agent": "AI-Airdrop-Hunter-Agent"}
     )
 
+    keywords = [
+        "airdrop",
+        "testnet",
+        "web3",
+        "points",
+        "rewards",
+        "quest",
+        "incentive",
+        "campaign"
+    ]
+
     try:
         with urllib.request.urlopen(request, timeout=15) as response:
             data = json.loads(response.read().decode("utf-8"))
 
         new_projects = []
+        seen = set()
 
         for item in data.get("items", []):
 
+            name = item.get("full_name", "Unknown")
+            description = item.get("description") or ""
+            topics = item.get("topics", [])
+
+            text = (
+                name + " " +
+                description + " " +
+                " ".join(topics)
+            ).lower()
+
+            matches = [
+                word for word in keywords
+                if word in text
+            ]
+
+            if not matches:
+                continue
+
+            if name in seen:
+                continue
+
+            seen.add(name)
+
             new_projects.append({
-                "name": item.get("full_name", "Unknown"),
+                "name": name,
                 "stars": item.get("stargazers_count", 0),
                 "safety_score": 0,
                 "official_website": None,
@@ -99,20 +135,26 @@ def discover_projects():
                 "official_x": None,
                 "documentation": None,
                 "security_review": None,
-                "github_url": item.get("html_url", "")
+                "github_url": item.get("html_url", ""),
+                "description": description,
+                "topics": topics,
+                "discovery_matches": matches,
+                "discovery_status": "Potential Match - Needs Review"
             })
 
         if new_projects:
-            print("GitHub discovery successful!")
+            print("Discovery successful!")
+            print("Potential projects found:", len(new_projects))
             return new_projects
 
-        print("GitHub returned no projects.")
+        print("No matching projects found.")
 
     except Exception as error:
-        print("GitHub discovery error:", error)
+        print("GitHub Discovery Error:", error)
 
     print("Using sample projects.")
     return projects
+
 
 
 # 4. VERIFY EVIDENCE
