@@ -4,16 +4,20 @@ import main as agent
 
 app = Flask(__name__)
 
+
 PAGE = """
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+
 <title>AI Airdrop Hunter Agent</title>
 
 <style>
-* { box-sizing: border-box; }
+* {
+    box-sizing: border-box;
+}
 
 body {
     margin: 0;
@@ -28,7 +32,9 @@ main {
     padding: 24px 16px;
 }
 
-header { padding: 20px 0; }
+header {
+    padding: 20px 0;
+}
 
 h1 {
     font-size: clamp(27px, 5vw, 42px);
@@ -51,7 +57,10 @@ h1 {
 
 .stats, .cards {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(210px, 1fr)
+    );
     gap: 14px;
 }
 
@@ -68,7 +77,9 @@ h1 {
     margin-top: 8px;
 }
 
-.cards { margin-top: 14px; }
+.cards {
+    margin-top: 14px;
+}
 
 .card h2 {
     font-size: 20px;
@@ -90,12 +101,22 @@ h1 {
     color: #9ed5ff;
 }
 
+a {
+    color: #8fcaff;
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
 .warning {
     border-left: 3px solid #d6a84c;
     padding: 12px;
     margin-top: 18px;
     background: #1b2638;
     color: #dce5f3;
+    line-height: 1.5;
 }
 
 footer {
@@ -111,12 +132,16 @@ footer {
 
 <header>
 <span class="pill">EARLY DEMO</span>
+
 <h1>AI Airdrop Hunter Agent</h1>
+
 <p class="muted">
 A preliminary evidence-screening dashboard.
-It organizes public project information; it does not certify projects as safe.
+It organizes public project information;
+it does not certify projects as safe.
 </p>
 </header>
+
 
 <section class="stats">
 
@@ -126,7 +151,7 @@ Projects scanned
 </div>
 
 <div class="stat">
-No confirmed evidence gaps
+No confirmed missing evidence
 <strong>{{ no_gaps }}</strong>
 </div>
 
@@ -147,7 +172,11 @@ Unverified Projects
 
 </section>
 
-<h2 style="margin-top:28px">Project ranking</h2>
+
+<h2 style="margin-top:28px">
+Project ranking
+</h2>
+
 
 <section class="cards">
 
@@ -157,19 +186,35 @@ Unverified Projects
 
 <h2>{{ p.name }}</h2>
 
-<p class="muted">{{ p.description }}</p>
+<p class="muted">
+{{ p.description }}
+</p>
 
 <p class="muted">
-<strong>Discovery:</strong> {{ p.discovery_status }}
+<strong>Discovery:</strong>
+{{ p.discovery_status }}
 </p>
 
 {% if p.github_url %}
-<p><a href="{{ p.github_url }}" target="_blank" rel="noopener noreferrer">View GitHub Repository</a></p>
+<p>
+<a href="{{ p.github_url }}"
+target="_blank"
+rel="noopener noreferrer">
+View GitHub Repository
+</a>
+</p>
 {% endif %}
 
 {% if p.website_url %}
-<p><a href="{{ p.website_url }}" target="_blank" rel="noopener noreferrer">Project Website</a></p>
+<p>
+<a href="{{ p.website_url }}"
+target="_blank"
+rel="noopener noreferrer">
+Project Website
+</a>
+</p>
 {% endif %}
+
 
 <div class="line">
 <span>Evidence score</span>
@@ -196,14 +241,15 @@ Unverified Projects
 <span>{{ p.recommendation }}</span>
 </div>
 
+
 <p class="muted">
 <strong>Evidence Gaps:</strong>
-{{ p.gaps|join(", ") if p.gaps else "No confirmed evidence gaps" }}
+{{ p.gaps|join(", ") if p.gaps else "No confirmed missing evidence" }}
 </p>
 
 <p class="muted">
 <strong>Unverified Evidence:</strong>
-{{ p.unverified_evidence|join(", ") if p.unverified_evidence else "All listed items checked" }}
+{{ p.unverified_evidence|join(", ") if p.unverified_evidence else "No unverified items listed" }}
 </p>
 
 </article>
@@ -212,6 +258,7 @@ Unverified Projects
 
 </section>
 
+
 <div class="warning">
 <strong>Important:</strong>
 Evidence scores are not security audits.
@@ -219,6 +266,7 @@ GitHub stars measure popularity, not trustworthiness.
 Unverified information does not prove a project is fraudulent.
 Never share wallet recovery phrases or private keys.
 </div>
+
 
 <footer>
 AI Airdrop Hunter Agent · Demo build ·
@@ -235,6 +283,7 @@ Data may use sample projects if the GitHub API is unavailable.
 def home():
 
     source_projects = agent.discover_projects()
+
     ranked = agent.rank_projects(source_projects)
 
     rows = []
@@ -242,50 +291,99 @@ def home():
     for project in ranked:
 
         score, _ = agent.verify_project(project)
+
         gaps = agent.detect_risk(project)
+
         unverified = agent.get_unverified_evidence(project)
 
-        
-rows.append({
-    "name": project.get("name", "Unknown"),
-    "stars": project.get("stars", 0),
-    "score": score,
-    "gaps": gaps,
-    "gap_count": len(gaps),
-    "unverified_evidence": unverified,
-    "unverified_count": len(unverified),
-    "gap_level": agent.get_risk_level(project),
-    "recommendation": agent.recommend_project(project),
-    "description": project.get("description") or "No description available.",
-    "github_url": project.get("github_url", ""),
-    "website_url": project.get("website_url", ""),
-    "discovery_status": project.get(
-        "discovery_status",
-        "Needs Review"
-    )
-})
+        gap_count = len(gaps)
+        unverified_count = len(unverified)
+
+        if gap_count >= 3:
+            gap_level = "Many Evidence Gaps"
+
+        elif gap_count >= 1:
+            gap_level = "Some Evidence Gaps"
+
+        elif unverified_count > 0:
+            gap_level = "Unverified - Needs Review"
+
+        else:
+            gap_level = "No Confirmed Evidence Gaps"
+
+
+        rows.append({
+
+            "name": project.get("name", "Unknown"),
+
+            "stars": project.get("stars", 0),
+
+            "score": score,
+
+            "gaps": gaps,
+
+            "gap_count": gap_count,
+
+            "unverified_evidence": unverified,
+
+            "unverified_count": unverified_count,
+
+            "gap_level": gap_level,
+
+            "recommendation": agent.recommend_project(project),
+
+            "description": (
+                project.get("description")
+                or "No description available."
+            ),
+
+            "github_url": project.get("github_url", ""),
+
+            "website_url": project.get("website_url", ""),
+
+            "discovery_status": project.get(
+                "discovery_status",
+                "Needs Review"
+            )
+
+        })
 
 
     return render_template_string(
+
         PAGE,
+
         projects=rows,
+
         no_gaps=sum(
-    1 for p in rows
-    if p["gap_level"] == "No Confirmed Evidence Gaps"
-),
-some_gaps=sum(
-    1 for p in rows
-    if p["gap_level"] == "Some Evidence Gaps"
-),
-many_gaps=sum(
-    1 for p in rows
-    if p["gap_level"] == "Many Evidence Gaps"
-),
-        unverified_projects=sum(
-            1 for p in rows if p["unverified_count"] > 0
+            1 for p in rows
+            if p["gap_count"] == 0
+            and p["unverified_count"] == 0
         ),
+
+        some_gaps=sum(
+            1 for p in rows
+            if 1 <= p["gap_count"] <= 2
+        ),
+
+        many_gaps=sum(
+            1 for p in rows
+            if p["gap_count"] >= 3
+        ),
+
+        unverified_projects=sum(
+            1 for p in rows
+            if p["unverified_count"] > 0
+        )
+
     )
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=False)
+
+    app.run(
+        host="0.0.0.0",
+        port=5000,
+        debug=False
+    )
+
