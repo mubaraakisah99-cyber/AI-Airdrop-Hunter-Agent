@@ -1,11 +1,14 @@
 
 import json
+import os
 import urllib.request
 import urllib.error
 import urllib.parse
+from datetime import datetime, timezone
 
 
-# 1. SAMPLE PROJECT DATA
+# 1. SAMPLE PROJECTS
+# Demo data only; not verified real projects.
 
 projects = [
     {
@@ -51,29 +54,37 @@ projects = [
 ]
 
 
-# 2. DISCOVER PROJECTS
+# 2. EVIDENCE DEFINITIONS
+
+EVIDENCE_CHECKS = {
+    "official_website": "Official Website",
+    "official_x": "Official X",
+    "documentation": "Documentation",
+    "security_review": "Security Review"
+}
+
+
+# 3. DISCOVER PROJECTS FROM GITHUB
 
 def discover_projects():
 
-    url = (
-        "https://api.github.com/search/repositories"
-        "?q=airdrop+blockchain"
-        "&sort=stars&order=desc&per_page=10"
-    )
+    params = urllib.parse.urlencode({
+        "q": "airdrop blockchain",
+        "sort": "stars",
+        "order": "desc",
+        "per_page": 10
+    })
+
+    url = "https://api.github.com/search/repositories?" + params
 
     request = urllib.request.Request(
         url,
-        headers={"User-Agent": "Airdrop-Hunter"}
+        headers={"User-Agent": "AI-Airdrop-Hunter-Agent"}
     )
 
     try:
-        with urllib.request.urlopen(
-            request, timeout=12
-        ) as response:
-
-            data = json.loads(
-                response.read().decode("utf-8")
-            )
+        with urllib.request.urlopen(request, timeout=15) as response:
+            data = json.loads(response.read().decode("utf-8"))
 
         new_projects = []
 
@@ -87,130 +98,90 @@ def discover_projects():
                 "website_url": item.get("homepage") or "",
                 "official_x": None,
                 "documentation": None,
-                "security_review": None
+                "security_review": None,
+                "github_url": item.get("html_url", "")
             })
 
-        if not new_projects:
-            raise ValueError("No projects found")
+        if new_projects:
+            print("GitHub discovery successful!")
+            return new_projects
 
-        print("API Discovery Successful!")
-
-        return new_projects
+        print("GitHub returned no projects.")
 
     except Exception as error:
+        print("GitHub discovery error:", error)
 
-        print("API Error:", error)
-        print("Using existing sample projects...")
-
-        return projects
+    print("Using sample projects.")
+    return projects
 
 
-# 3. VERIFY PROJECT EVIDENCE
+# 4. VERIFY EVIDENCE
 
 def verify_project(project):
 
     score = 0
 
-    checks = [
-        "official_website",
-        "official_x",
-        "documentation",
-        "security_review"
-    ]
-
-    for check in checks:
-
-        if project.get(check) is True:
+    for key in EVIDENCE_CHECKS:
+        if project.get(key) is True:
             score += 25
 
     if score >= 75:
         status = "More Evidence Available"
-
     elif score >= 50:
         status = "Needs More Review"
-
     else:
         status = "Insufficient Evidence"
 
     return score, status
 
 
-# 4. SHOW EVIDENCE DETAILS
+# 5. EVIDENCE DETAILS
 
 def show_evidence_details(project):
-
-    checks = {
-        "Official Website": "official_website",
-        "Official X": "official_x",
-        "Documentation": "documentation",
-        "Security Review": "security_review"
-    }
 
     print("\nEVIDENCE VERIFICATION")
     print("---------------------")
 
-    for name, key in checks.items():
+    for key, label in EVIDENCE_CHECKS.items():
 
-        if project.get(key) is True:
-            print(name + ": Marked Available")
+        value = project.get(key)
 
+        if value is True:
+            status = "Available"
+        elif value is False:
+            status = "Missing"
         else:
-            print(name + ": Needs Verification")
+            status = "Unverified"
+
+        print(label + ": " + status)
 
 
-# 5. RECOMMENDATION
-
-def recommend_project(project):
-
-    score = project.get("safety_score", 0)
-
-    evidence, status = verify_project(project)
-
-    if score >= 80 and evidence >= 75:
-
-        return "Candidate for Further Review"
-
-    return "Not Recommended Yet"
-
-
-# 6. DETECT EVIDENCE GAPS
-
+# 6. DETECT CONFIRMED EVIDENCE GAPS
 
 def detect_risk(project):
+
     risks = []
 
-    checks = {
-        "official_website": "No Official Website Evidence",
-        "official_x": "No Official X Evidence",
-        "documentation": "No Documentation",
-        "security_review": "No Security Review"
-    }
+    for key, label in EVIDENCE_CHECKS.items():
 
-    for key, message in checks.items():
         if project.get(key) is False:
-            risks.append(message)
+            risks.append("Missing " + label)
 
     return risks
 
 
-def get_unverified_evidence(project):
+# 7. FIND UNVERIFIED EVIDENCE
 
-    checks = {
-        "official_website": "Official Website",
-        "official_x": "Official X",
-        "documentation": "Documentation",
-        "security_review": "Security Review"
-    }
+def get_unverified_evidence(project):
 
     return [
         label
-        for key, label in checks.items()
+        for key, label in EVIDENCE_CHECKS.items()
         if project.get(key) is None
     ]
 
 
-
-# 7. EVIDENCE GAP LEVEL
+# 8. EVIDENCE GAP LEVEL
 
 def get_risk_level(project):
 
@@ -225,7 +196,22 @@ def get_risk_level(project):
     return "No Listed Evidence Gaps"
 
 
-# 8. WEBSITE CHECKER
+# 9. RECOMMENDATION
+
+def recommend_project(project):
+
+    evidence, status = verify_project(project)
+
+    # A candidate is only eligible for further research.
+    # This is NOT proof that a project is safe.
+
+    if evidence >= 75:
+        return "Candidate for Further Review"
+
+    return "Not Recommended Yet"
+
+
+# 10. WEBSITE URL CHECK
 
 def check_website(project):
 
@@ -234,169 +220,154 @@ def check_website(project):
     if not url:
         return "No Website URL Provided"
 
-    parsed = urllib.parse.urlparse(url)
+    try:
+        parsed = urllib.parse.urlparse(url)
 
-    if parsed.scheme != "https" or not parsed.netloc:
+        if parsed.scheme != "https" or not parsed.hostname:
+            return "Invalid Website URL"
+
+        return "URL Format Valid - Not Independently Verified"
+
+    except Exception:
         return "Invalid Website URL"
 
-    request = urllib.request.Request(
-        url,
-        headers={"User-Agent": "Airdrop-Hunter"}
-    )
 
-    try:
-
-        with urllib.request.urlopen(
-            request, timeout=10
-        ) as response:
-
-            return "Website Responding"
-
-    except urllib.error.HTTPError as error:
-
-        return "HTTP Error: " + str(error.code)
-
-    except urllib.error.URLError as error:
-
-        if isinstance(error.reason, TimeoutError):
-            return "Connection Timeout - Cannot Verify"
-
-        return "Network Unavailable - Cannot Verify"
-
-    except TimeoutError:
-
-        return "Connection Timeout - Cannot Verify"
-
-
-# 9. FINAL REPORT
+# 11. FINAL REPORT
 
 def generate_report(project):
 
     evidence, status = verify_project(project)
 
     risks = detect_risk(project)
+    unverified = get_unverified_evidence(project)
 
-    print("\n========== FINAL REPORT ==========")
+    print("\n========== PROJECT REPORT ==========")
 
-    print("Project:", project["name"])
-
+    print("Project:", project.get("name", "Unknown"))
+    print("GitHub Stars:", project.get("stars", 0))
     print("Evidence Score:", evidence)
-
     print("Evidence Status:", status)
-
     print("Website Status:", check_website(project))
 
     show_evidence_details(project)
 
-    print("Evidence Gaps:", risks)
-
+    print("Confirmed Gaps:", risks)
+    print("Unverified Items:", unverified)
     print("Gap Level:", get_risk_level(project))
-
     print("Recommendation:", recommend_project(project))
 
-    print("=================================")
+    print("====================================")
 
 
-# 10. SAVE REPORT
+# 12. SAVE REPORT
 
-def save_report(projects):
+def save_report(project_list):
 
     reports = []
 
-    for project in projects:
+    for project in project_list:
 
         evidence, status = verify_project(project)
 
-        report = {
-            "name": project["name"],
+        reports.append({
+            "name": project.get("name", "Unknown"),
+            "stars": project.get("stars", 0),
             "evidence_score": evidence,
             "evidence_status": status,
+            "confirmed_gaps": detect_risk(project),
+            "unverified_evidence": get_unverified_evidence(project),
             "gap_level": get_risk_level(project),
-            "recommendation": recommend_project(project)
-        }
+            "recommendation": recommend_project(project),
+            "website_status": check_website(project)
+        })
 
-        reports.append(report)
+    report_path = os.environ.get(
+        "REPORT_PATH",
+        "/tmp/airdrop_report.json"
+    )
 
-    with open("/tmp/airdrop_report.json", "w") as file:
+    try:
+        with open(report_path, "w", encoding="utf-8") as file:
+            json.dump(reports, file, indent=4)
 
-        json.dump(reports, file, indent=4)
+        print("\nReports saved successfully!")
 
-    print("\nReports saved successfully!")
+    except OSError as error:
+        print("Report Save Error:", error)
 
 
-# 11. READ REPORT
+# 13. READ REPORT
 
 def read_report():
 
+    report_path = os.environ.get(
+        "REPORT_PATH",
+        "/tmp/airdrop_report.json"
+    )
+
     try:
-
-        with open("/tmp/airdrop_report.json", "r") as file:
-
+        with open(report_path, "r", encoding="utf-8") as file:
             data = json.load(file)
 
         print("\nSAVED REPORT")
-        print("================")
+        print("============")
 
         for project in data:
-
             print("Project:", project["name"])
-
+            print("Evidence Score:", project["evidence_score"])
             print("Gap Level:", project["gap_level"])
-
+            print("Unverified:", project["unverified_evidence"])
             print("Recommendation:", project["recommendation"])
-
             print("----------------")
 
     except (OSError, json.JSONDecodeError) as error:
-
         print("Report Read Error:", error)
 
 
-# 12. DASHBOARD
+# 14. DASHBOARD
 
-def show_dashboard(projects):
+def show_dashboard(project_list):
 
-    few_gaps = 0
+    no_gaps = 0
     some_gaps = 0
     many_gaps = 0
-    recommended = 0
+    unverified = 0
+    candidates = 0
 
-    for project in projects:
+    for project in project_list:
 
         gap = get_risk_level(project)
 
         if gap == "No Listed Evidence Gaps":
-            few_gaps += 1
-
+            no_gaps += 1
         elif gap == "Some Evidence Gaps":
             some_gaps += 1
-
         elif gap == "Many Evidence Gaps":
             many_gaps += 1
 
+        if get_unverified_evidence(project):
+            unverified += 1
+
         if recommend_project(project) == "Candidate for Further Review":
-            recommended += 1
+            candidates += 1
 
-    print("\nAI AIRDROP DASHBOARD")
-    print("====================")
+    print("\nAI AIRDROP HUNTER DASHBOARD")
+    print("===========================")
 
-    print("Total Projects:", len(projects))
-
-    print("No Listed Gaps:", few_gaps)
-
+    print("Total Projects:", len(project_list))
+    print("No Confirmed Gaps:", no_gaps)
     print("Some Evidence Gaps:", some_gaps)
-
     print("Many Evidence Gaps:", many_gaps)
+    print("Projects With Unverified Evidence:", unverified)
+    print("Candidates for Further Review:", candidates)
 
-    print("Candidates for Further Review:", recommended)
 
+# 15. PROJECT RANKING
 
-# 13. PROJECT RANKING
-
-def rank_projects(projects):
+def rank_projects(project_list):
 
     return sorted(
-        projects,
+        project_list,
         key=lambda project: (
             verify_project(project)[0],
             project.get("stars", 0)
@@ -405,70 +376,69 @@ def rank_projects(projects):
     )
 
 
-def show_ranking(projects):
+def show_ranking(project_list):
 
-    ranked = rank_projects(projects)
+    ranked = rank_projects(project_list)
 
     print("\nAI AIRDROP PROJECT RANKING")
     print("==========================")
 
-    for number, project in enumerate(ranked[:3], start=1):
+    for number, project in enumerate(ranked[:5], start=1):
 
         score, status = verify_project(project)
 
         print(
             number,
-            project["name"],
-            "- Evidence Score:",
-            score
+            project.get("name", "Unknown"),
+            "- Evidence:",
+            score,
+            "- Stars:",
+            project.get("stars", 0)
         )
 
     if ranked:
+        print("\nTOP EVIDENCE SCORE:", ranked[0]["name"])
 
-        print("\nTOP PROJECT:", ranked[0]["name"])
 
+# 16. MAIN ANALYSIS
 
-# 14. MAIN ANALYSIS
+def analyze_projects(project_list):
 
-def analyze_projects(projects):
-
-    print("AI AIRDROP HUNTER AGENT")
+    print("\nAI AIRDROP HUNTER AGENT")
     print("=======================")
 
-    print("Total Projects:", len(projects))
+    print("Total Projects:", len(project_list))
 
-    ranked = rank_projects(projects)
+    ranked = rank_projects(project_list)
 
     for project in ranked:
 
-        evidence, status = verify_project(project)
-
-        print("\nProject:", project["name"])
-
+        print("\nProject:", project.get("name", "Unknown"))
         print("Stars:", project.get("stars", 0))
 
-        print("Safety Score:", project.get("safety_score", 0))
+        evidence, status = verify_project(project)
 
         print("Evidence Score:", evidence)
-
         print("Evidence Status:", status)
-
         print("Recommendation:", recommend_project(project))
-
-        print("Evidence Gaps:", detect_risk(project))
-
-        print("Gap Level:", get_risk_level(project))
+        print("Confirmed Gaps:", detect_risk(project))
+        print("Unverified:", get_unverified_evidence(project))
 
         generate_report(project)
 
-    save_report(projects)
+    save_report(project_list)
 
 
-# 15. START AGENT
+# 17. START AGENT
 
 if __name__ == "__main__":
-    projects = discover_projects()
-    analyze_projects(projects)
-    show_ranking(projects)
+
+    discovered_projects = discover_projects()
+
+    analyze_projects(discovered_projects)
+
+    show_ranking(discovered_projects)
+
     read_report()
-    show_dashboard(projects)
+
+    show_dashboard(discovered_projects)
