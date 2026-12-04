@@ -29,3 +29,19 @@ func AddProject(_ realm, name string, website string, evidenceNote string) int {
 func GetProjectCount() int {
 	return len(projects)
 }
+
+func Render(path string) string {
+    output := "# AI Airdrop Hunter Agent\n\n"
+
+    if len(projects) == 0 {
+        return output + "No projects recorded yet."
+    }
+
+    for _, project := range projects {
+        output += "## " + project.Name + "\n"
+        output += "Website: " + project.Website + "\n"
+        output += "Evidence: " + project.EvidenceNote + "\n\n"
+    }
+
+    return output
+}
