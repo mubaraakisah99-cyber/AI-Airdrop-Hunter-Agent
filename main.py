@@ -68,36 +68,33 @@ EVIDENCE_CHECKS = {
 
 
 
+
 def discover_projects():
-    """Find public GitHub repositories related to airdrops and rewards."""
+    """Find public GitHub repositories related to crypto airdrops."""
 
     queries = [
-    '"crypto airdrop" blockchain',
-    '"web3 airdrop" token',
-    '"blockchain testnet rewards"',
-    '"web3 points campaign"',
-    '"token incentive" blockchain'
+        '"crypto airdrop" blockchain',
+        '"web3 airdrop" token',
+        '"blockchain testnet rewards"',
+        '"web3 points campaign"',
+        '"token incentive" blockchain'
     ]
 
     new_projects = []
     seen = set()
+    successful_queries = 0
+    failed_queries = 0
 
     keywords = [
-        "airdrop",
-        "air drop",
-        "testnet rewards",
-        "testnet points",
-        "crypto rewards",
-        "web3 quest",
-        "quest rewards",
-        "token rewards",
-        "points campaign",
-        "incentivized testnet",
-        "retroactive rewards"
+        "airdrop", "air drop", "testnet rewards",
+        "testnet points", "crypto rewards", "web3 quest",
+        "quest rewards", "token rewards", "points campaign",
+        "incentivized testnet", "retroactive rewards",
+        "incentive"
     ]
 
-    try:
-        for query in queries:
+    for query in queries:
+        try:
             params = urllib.parse.urlencode({
                 "q": query + " is:public fork:false",
                 "sort": "updated",
@@ -109,13 +106,21 @@ def discover_projects():
 
             request = urllib.request.Request(
                 url,
-                headers={"User-Agent": "AI-Airdrop-Hunter-Agent"}
+                headers={
+                    "User-Agent": "AI-Airdrop-Hunter-Agent",
+                    "Accept": "application/vnd.github+json"
+                }
             )
 
             with urllib.request.urlopen(request, timeout=20) as response:
                 data = json.loads(response.read().decode("utf-8"))
 
-            for item in data.get("items", []):
+            successful_queries += 1
+            items = data.get("items", [])
+
+            print("Query:", query, "| Results:", len(items))
+
+            for item in items:
                 name = item.get("full_name", "Unknown")
 
                 if name in seen:
@@ -137,16 +142,6 @@ def discover_projects():
                 if not matches:
                     continue
 
-                # A generic testnet mention is not enough.
-                if "testnet" in searchable and not any(
-                    word in searchable
-                    for word in [
-                        "reward", "rewards", "points",
-                        "quest", "airdrop", "incentiv"
-                    ]
-                ):
-                    continue
-
                 seen.add(name)
 
                 new_projects.append({
@@ -165,11 +160,22 @@ def discover_projects():
                     "discovery_status": "Potential Match - Needs Review"
                 })
 
-        return new_projects[:30]
+        except Exception as error:
+            failed_queries += 1
+            print(
+                "GitHub query failed:",
+                query,
+                "| Error:",
+                str(error)
+            )
+            continue
 
-    except Exception as error:
-        print("GitHub Discovery Error:", error)
-        return []
+    print("Successful queries:", successful_queries)
+    print("Failed queries:", failed_queries)
+    print("Projects discovered:", len(new_projects))
+
+    return new_projects[:30]
+
 
 
 
