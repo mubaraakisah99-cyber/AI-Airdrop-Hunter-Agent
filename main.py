@@ -179,12 +179,12 @@ def discover_projects():
                     "github_url": item.get("html_url", ""),
                     "description": description,
                     "topics": topics,
+                    
                     "discovery_matches": matches,
                     "discovery_status": discovery_status,
-                    "bot_matches": bot_matches,
-
-                    )
+                    "bot_matches": bot_matches
                 })
+
 
         except Exception as error:
 
