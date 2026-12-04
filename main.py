@@ -202,23 +202,35 @@ def verify_project(project):
 
 # 5. EVIDENCE DETAILS
 
-def show_evidence_details(project):
+def get_evidence_status(project):
 
-    print("\nEVIDENCE VERIFICATION")
-    print("---------------------")
+    results = {}
 
     for key, label in EVIDENCE_CHECKS.items():
 
         value = project.get(key)
 
         if value is True:
-            status = "Available"
+            status = "Verified"
+
         elif value is False:
             status = "Missing"
+
         else:
             status = "Unverified"
 
-        print(label + ": " + status)
+        results[label] = status
+
+    return results
+
+
+def show_evidence_details(project):
+
+    print("\nEVIDENCE VERIFICATION")
+    print("---------------------")
+
+    for label, status in get_evidence_status(project).items():
+        print(label + ": " + status) 
 
 
 # 6. DETECT CONFIRMED EVIDENCE GAPS
