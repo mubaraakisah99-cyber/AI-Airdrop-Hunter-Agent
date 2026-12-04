@@ -1,6 +1,49 @@
-
 from flask import Flask, render_template_string
 import main as agent
+import time
+import threading
+
+
+# GitHub discovery cache
+CACHE_TTL = 1800  # 30 minutes
+
+_projects_cache = []
+_cache_checked_at = 0
+_cache_lock = threading.Lock()
+
+
+def get_cached_projects():
+    global _projects_cache, _cache_checked_at
+
+    with _cache_lock:
+        now = time.monotonic()
+
+        # Use existing results if cache is still valid.
+        if _cache_checked_at:
+            age = now - _cache_checked_at
+            ttl = CACHE_TTL if _projects_cache else 120
+
+            if age < ttl:
+                print("Using cached projects:", len(_projects_cache))
+                return list(_projects_cache)
+
+        # Refresh GitHub discovery only when cache expires.
+        fresh_projects = agent.discover_projects()
+
+        if fresh_projects:
+            _projects_cache = fresh_projects
+            print("GitHub cache refreshed:", len(_projects_cache))
+
+        elif _projects_cache:
+            print("Refresh failed. Keeping previous cached projects.")
+
+        else:
+            print("No projects available yet. Retry after 2 minutes.")
+
+        _cache_checked_at = time.monotonic()
+
+        return list(_projects_cache)
+
 
 app = Flask(__name__)
 
@@ -269,8 +312,8 @@ Never share wallet recovery phrases or private keys.
 
 
 <footer>
-AI Airdrop Hunter Agent · Demo build ·
-Data may use sample projects if the GitHub API is unavailable.
+AI Airdrop Hunter Agent · Early Beta ·
+Public GitHub data · Results require independent review.
 </footer>
 
 </main>
@@ -282,7 +325,7 @@ Data may use sample projects if the GitHub API is unavailable.
 @app.route("/")
 def home():
 
-    source_projects = agent.discover_projects()
+    source_projects = get_cached_projects()
 
     ranked = agent.rank_projects(source_projects)
 
