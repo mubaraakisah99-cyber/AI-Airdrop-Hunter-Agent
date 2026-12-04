@@ -77,6 +77,18 @@ def discover_projects():
         "retroactive rewards",
         "incentive"
     ]
+ 
+    bot_keywords = [
+        "bot",
+        "auto farm",
+        "autofarm",
+        "multi-account",
+        "automation",
+        "farming script",
+        "browser automation",
+        "auto farming"
+    ]
+
 
     for query in queries:
 
@@ -137,8 +149,22 @@ def discover_projects():
                     if word in searchable
                 ]
 
+                
+                bot_matches = [
+                    word for word in bot_keywords
+                    if word in searchable
+                ]
+
+
                 if not matches:
                     continue
+
+                
+                if bot_matches:
+                    discovery_status = "Farming Bot - Needs Review"
+                else:
+                    discovery_status = "Potential Airdrop Project"
+
 
                 seen.add(name)
 
@@ -154,8 +180,9 @@ def discover_projects():
                     "description": description,
                     "topics": topics,
                     "discovery_matches": matches,
-                    "discovery_status": (
-                        "Potential Match - Needs Review"
+                    "discovery_status": discovery_status,
+                    "bot_matches": bot_matches,
+
                     )
                 })
 
