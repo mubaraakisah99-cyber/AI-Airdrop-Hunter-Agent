@@ -182,55 +182,75 @@ def discover_projects():
 
 # 4. VERIFY EVIDENCE
 
+
 def verify_project(project):
 
-    score = 0
+    details = get_evidence_details(project)
 
-    for key in EVIDENCE_CHECKS:
-        if project.get(key) is True:
-            score += 25
+    verified_count = sum(
+        1 for item in details.values()
+        if item["status"] == "Verified"
+    )
 
-    if score >= 75:
-        status = "More Evidence Available"
-    elif score >= 50:
-        status = "Needs More Review"
+    score = int(
+        verified_count / len(EVIDENCE_CHECKS) * 100
+    ) if EVIDENCE_CHECKS else 0
+
+    if verified_count:
+        status = "Evidence Found - Review Required"
     else:
-        status = "Insufficient Evidence"
+        status = "No Verified Evidence Yet"
 
     return score, status
 
 
+
 # 5. EVIDENCE DETAILS
 
-def get_evidence_status(project):
+def get_evidence_details(project):
 
     results = {}
+    evidence_data = project.get("evidence", {})
 
     for key, label in EVIDENCE_CHECKS.items():
 
-        value = project.get(key)
+        record = evidence_data.get(key, {})
 
-        if value is True:
-            status = "Verified"
+        if not isinstance(record, dict):
+            record = {}
 
-        elif value is False:
-            status = "Missing"
+        status = record.get("status", "Unverified")
+        source_url = record.get("source_url")
+        checked_at = record.get("checked_at")
+
+        if status == "Verified" and source_url and checked_at:
+            final_status = "Verified"
+
+        elif status == "Missing" and checked_at:
+            final_status = "Missing"
 
         else:
-            status = "Unverified"
+            final_status = "Unverified"
 
-        results[label] = status
+        results[key] = {
+            "label": label,
+            "status": final_status,
+            "source_url": source_url,
+            "checked_at": checked_at,
+            "notes": record.get("notes", "")
+        }
 
     return results
 
 
-def show_evidence_details(project):
+def get_evidence_status(project):
 
-    print("\nEVIDENCE VERIFICATION")
-    print("---------------------")
+    details = get_evidence_details(project)
 
-    for label, status in get_evidence_status(project).items():
-        print(label + ": " + status) 
+    return {
+        item["label"]: item["status"]
+        for item in details.values()
+    }
 
 
 # 6. DETECT CONFIRMED EVIDENCE GAPS
