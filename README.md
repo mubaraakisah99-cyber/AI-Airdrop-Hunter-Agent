@@ -35,3 +35,23 @@ An optional `GITHUB_TOKEN` environment variable can be set in the hosting dashbo
 
 ## Safety
 Do not enter wallet recovery phrases, private keys, passwords, or payment information. This project only organizes public repository information and manually entered evidence.
+## Gno Registry
+
+The project includes a Gno-based registry for recording public project information.
+
+### Registry features
+- Add public project records.
+- Prevent duplicate project names.
+- Retrieve a project by index.
+- Count recorded projects.
+- Render saved records as Markdown.
+
+### Local Gno tests
+
+Run these commands from the `gno/airdropregistry` directory:
+
+```bash
+gno fmt ./...
+gno lint ./...
+gno test ./...
+```
