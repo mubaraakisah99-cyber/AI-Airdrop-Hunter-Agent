@@ -122,7 +122,7 @@ def home():
     data = agent.build_dashboard(source_projects)
     gno_count = gno_bridge.get_project_count()
     data["gno_project_count"] = gno_count
-    data["gno_status"] = "Connected" if gno_count is not None else "Offline"
+    data["gno_status"] = "Connected" if gno_count is not None else "Not Connected"
     return render_template_string(PAGE, data=data)
 
 @app.route("/health")
