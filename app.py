@@ -2,6 +2,7 @@ from flask import Flask, render_template_string
 import main as agent
 import threading
 import time
+import gno_bridge
 
 app = Flask(__name__)
 CACHE_TTL = 1800
@@ -53,6 +54,8 @@ footer{margin-top:26px;color:#93a3bd;font-size:13px;line-height:1.5}
 
 <section class="stats">
 <div class="stat">Repositories scanned<strong>{{ data.project_count }}</strong></div>
+<div class="stat">Projects recorded in Gno<strong>{{ data.gno_project_count }}</strong></div>
+<div class="stat">Gno Connection Status<strong>{{ data.gno_status }}</strong></div>
 <div class="stat">Verified evidence records<strong>{{ data.verified_evidence }}</strong></div>
 <div class="stat">Missing evidence records<strong>{{ data.missing_evidence }}</strong></div>
 <div class="stat">Unverified evidence records<strong>{{ data.unverified_evidence }}</strong></div>
@@ -117,6 +120,9 @@ def get_cached_projects():
 def home():
     source_projects = get_cached_projects()
     data = agent.build_dashboard(source_projects)
+    gno_count = gno_bridge.get_project_count()
+    data["gno_project_count"] = gno_count
+    data["gno_status"] = "Connected" if gno_count is not None else "Offline"
     return render_template_string(PAGE, data=data)
 
 @app.route("/health")
