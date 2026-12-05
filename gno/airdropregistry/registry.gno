@@ -2,34 +2,50 @@
 package airdropregistry
 
 type Project struct {
-	Name         string
-	Website      string
-	EvidenceNote string
+    Name         string
+    Website      string
+    EvidenceNote string
 }
 
 var projects []Project
 
-// AddProject stores public project information.
+// AddProject stores public project information without duplicates.
 func AddProject(_ realm, name string, website string, evidenceNote string) int {
-	if name == "" {
-		return len(projects)
-	}
+    if name == "" {
+        return len(projects)
+    }
 
-	project := Project{
-		Name:         name,
-		Website:      website,
-		EvidenceNote: evidenceNote,
-	}
+    for _, existing := range projects {
+        if existing.Name == name {
+            return len(projects)
+        }
+    }
 
-	projects = append(projects, project)
-	return len(projects)
+    project := Project{
+        Name:         name,
+        Website:      website,
+        EvidenceNote: evidenceNote,
+    }
+
+    projects = append(projects, project)
+    return len(projects)
 }
 
 // GetProjectCount returns the number of saved projects.
 func GetProjectCount() int {
-	return len(projects)
+    return len(projects)
 }
 
+// GetProject returns a project by its index.
+func GetProject(index int) Project {
+    if index < 0 || index >= len(projects) {
+        return Project{}
+    }
+
+    return projects[index]
+}
+
+// Render displays all saved projects.
 func Render(path string) string {
     output := "# AI Airdrop Hunter Agent\n\n"
 
@@ -45,3 +61,4 @@ func Render(path string) string {
 
     return output
 }
+
