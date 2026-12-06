@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Airdrop Hunter | dApp</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#edf2ff;font-family:Arial,sans-serif}
+header{padding:22px;background:#111d31;border-bottom:1px solid #293750}
+main{max-width:1150px;margin:auto;padding:22px}
+h1{margin:0 0 8px;font-size:28px}
+p{color:#aab6cc;line-height:1.5}
+nav{display:flex;gap:9px;flex-wrap:wrap;margin:20px 0}
+nav a{padding:10px 14px;background:#1b2a42;border-radius:9px;color:#cfe0ff;text-decoration:none}
+nav a:hover{background:#294568}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.card{background:#131f33;border:1px solid #293750;border-radius:14px;padding:18px}
+.card h2{font-size:17px;margin-top:0}
+.number{font-size:28px;font-weight:bold;color:#8fcaff}
+.status{display:inline-block;padding:6px 10px;background:#493b20;color:#ffdc91;border-radius:20px;font-size:12px}
+section{margin:26px 0}
+a{color:#8fcaff}
+footer{border-top:1px solid #293750;padding-top:18px;margin-top:35px;color:#93a3bd;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<h1>AI Airdrop Hunter</h1>
+<p>Discover projects · Review evidence · Explore Gno Network</p>
+<span class="status">Onyx integration in development</span>
+</header>
+<main>
+<nav>
+<a href="#dashboard">Dashboard</a>
+<a href="#discovery">Discovery</a>
+<a href="#registry">Registry</a>
+<a href="#explorer">Explorer</a>
+<a href="#activity">Activity</a>
+<a href="#wallet">Wallet Status</a>
+</nav>
+
+<section id="dashboard">
+<h2>Dashboard Overview</h2>
+<div class="grid">
+<div class="card"><h2>Projects discovered</h2><div class="number">{{ data.project_count }}</div></div>
+<div class="card"><h2>Gno registry records</h2><div class="number">{{ data.gno_project_count if data.gno_project_count is not none else "—" }}</div></div>
+<div class="card"><h2>Evidence verified</h2><div class="number">{{ data.verified_evidence }}</div></div>
+<div class="card"><h2>Network status</h2><div class="number" style="font-size:20px">{{ data.gno_status }}</div></div>
+</div>
+</section>
+
+<section id="discovery">
+<h2>Project Discovery</h2>
+<p>Discover candidate projects from public sources. Every result requires independent review.</p>
+{% if data.projects %}
+<div class="grid">
+<div class="filter-section">
+    <label for="projectFilter">Filter by Project Type:</label>
+    <select id="projectFilter" onchange="filterProjects()">
+        <option value="All">All Projects</option>
+        <option value="Automation">Automation</option>
+        <option value="Tracker / Calendar">Tracker / Calendar</option>
+        <option value="Developer Tool">Developer Tool</option>
+        <option value="Research">Research</option>
+        <option value="AI Project">AI Project</option>
+        <option value="DeFi Project">DeFi Project</option>
+        <option value="General Airdrop Project">General Airdrop Project</option>
+    </select>
+</div>
+
+
+<div class="card">
+<strong>Automation</strong>
+<div class="number">{{ data.category_counts["Automation"] }}</div>
+</div>
+<div class="card">
+<strong>Tracker / Calendar</strong>
+<div class="number">{{ data.category_counts["Tracker / Calendar"] }}</div>
+</div>
+<div class="card">
+<strong>Developer Tool</strong>
+<div class="number">{{ data.category_counts["Developer Tool"] }}</div>
+</div>
+<div class="card">
+<strong>Research</strong>
+<div class="number">{{ data.category_counts["Research"] }}</div>
+</div>
+<div class="card">
+<strong>AI Project</strong>
+<div class="number">{{ data.category_counts["AI Project"] }}</div>
+</div>
+<div class="card">
+<strong>DeFi Project</strong>
+<div class="number">{{ data.category_counts["DeFi Project"] }}</div>
+</div>
+<div class="card">
+<strong>General Airdrop Project</strong>
+<div class="number">{{ data.category_counts["General Airdrop Project"] }}</div>
+</div>
+
+{% for p in data.projects %}
+<div class="card project-card" data-project-types="{{ p.project_types|join(',') }}">
+<h2>{{ p.name }}</h2>
+<p>{{ p.description }}</p>
+
+<p>
+<strong>Project Type:</strong>
+{{ p.project_type }}
+</p>
+
+<p>
+<strong>Quality Status:</strong>
+{{ p.discovery_status }}
+</p>
+<p><strong>Discovery reasons:</strong>
+{% if p.discovery_matches %}
+{{ p.discovery_matches|join(", ") }}
+{% else %}
+No matching keywords recorded
+{% endif %}
+</p>
+
+{% if p.bot_matches %}
+<p style="color:#ffcc80">
+<strong>Automation warning:</strong>
+{{ p.bot_matches|join(", ") }}
+</p>
+{% endif %}
+<p>Evidence completeness: <strong>{{ p.score }}/100</strong></p>
+<p>
+<strong>Automated Website Check:</strong>
+{{ p.website_check }}
+</p>
+{% if p.github_url %}<a href="{{ p.github_url }}" target="_blank" rel="noopener noreferrer">GitHub repository</a>{% endif %}
+</div>
+{% endfor %}
+</div>
+{% else %}
+<div class="card">No project results are currently available.</div>
+{% endif %}
+</section>
+
+<section id="registry">
+<h2>On-chain Project Registry</h2>
+<div class="card">
+<p>Registry records: {{ data.gno_project_count if data.gno_project_count is not none else "Not available" }}</p>
+<p>Connection: {{ data.gno_status }}</p>
+<p>Project registration interface is under development.</p>
+</div>
+</section>
+
+<section id="explorer">
+<h2>Blockchain Explorer</h2>
+<div class="card">
+<p>Network: Gno Onyx Testnet</p>
+<p>RPC endpoint: <code>https://rpc.onyx.testnets.gno.land</code></p>
+<p>Explorer data will be displayed here after network queries are implemented.</p>
+<a href="https://latest.testnets.gno.land/" target="_blank" rel="noopener noreferrer">Open Gno Explorer</a>
+</div>
+</section>
+
+<section id="activity">
+<h2>User Activity History</h2>
+<div class="card">
+<p>No activity records are available yet.</p>
+<p>Activity history is planned for a future version.</p>
+</div>
+</section>
+
+<section id="wallet">
+<h2>Wallet Status</h2>
+<div class="card">
+<span class="status">Not connected</span>
+<p>Wallet interface is planned. Never enter a recovery phrase or private key into this application.</p>
+</div>
+</section>
+
+<footer>
+AI Airdrop Hunter · Development Preview · Public project information requires independent verification.
+</footer>
+</main>
+</body>
+</html>
+<script>
+
+function filterProjects() {
+    const filter = document.getElementById("projectFilter").value;
+    const projects = document.querySelectorAll(".project-card");
+
+    projects.forEach(project => {
+        const types = (project.dataset.projectTypes || "").split(",");
+
+        project.style.display =
+            filter === "All" || types.includes(filter) ? "" : "none";
+    });
+}
+
+</script>

@@ -125,6 +125,18 @@ def home():
     data["gno_status"] = "Connected" if gno_count is not None else "Not Connected"
     return render_template_string(PAGE, data=data)
 
+@app.route("/dapp")
+def dapp():
+    source_projects = get_cached_projects()
+    data = agent.build_dashboard(source_projects)
+    gno_count = gno_bridge.get_project_count()
+    data["gno_project_count"] = gno_count
+    data["gno_status"] = "Connected" if gno_count is not None else "Not Connected"
+    return render_template_string(
+        open("templates/dashboard.html", encoding="utf-8").read(),
+        data=data
+    )
+
 @app.route("/health")
 def health():
     return {"status": "ok", "service": "AI Airdrop Hunter Agent"}

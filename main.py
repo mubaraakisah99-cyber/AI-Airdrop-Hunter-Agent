@@ -5,6 +5,55 @@ import urllib.request
 import urllib.error
 from datetime import datetime, timezone
 
+REVIEW_HISTORY_PATH = os.path.join(
+    os.path.dirname(__file__),
+    "data",
+    "review_history.json"
+)
+
+
+def load_review_history():
+    empty = {"version": 1, "projects": {}}
+
+    try:
+        with open(REVIEW_HISTORY_PATH, "r", encoding="utf-8") as file:
+            data = json.load(file)
+
+        if not isinstance(data, dict):
+            return empty
+
+        if not isinstance(data.get("projects"), dict):
+            return empty
+
+        return data
+
+    except FileNotFoundError:
+        return empty
+    except (OSError, json.JSONDecodeError) as error:
+        print("Review history could not be loaded:", error)
+        return empty
+
+
+def merge_review_history(project_list):
+    history = load_review_history()
+    saved_projects = history["projects"]
+
+    for project in project_list:
+        github_url = (project.get("github_url") or "").strip()
+
+        if not github_url:
+            continue
+
+        saved = saved_projects.get(github_url)
+
+        if isinstance(saved, dict):
+            evidence = saved.get("evidence")
+
+            if isinstance(evidence, dict):
+                project["evidence"] = evidence
+
+    return project_list
+
 EVIDENCE_CHECKS = {
     "official_website": "Official Website",
     "official_x": "Official X",
@@ -56,6 +105,56 @@ def _github_request(query, per_page=30):
     with urllib.request.urlopen(request, timeout=12) as response:
         return json.loads(response.read().decode("utf-8"))
 
+def classify_project_type(name, description, topics):
+    text = " ".join([
+        name or "",
+        description or "",
+        " ".join(topics or [])
+    ]).lower()
+
+    categories = []
+
+    rules = {
+        "Tracker / Calendar": [
+            "calendar", "tracker", "dashboard",
+            "monitoring dashboard", "eligibility checker"
+        ],
+        "Research": [
+            "research", "analysis", "academic study",
+            "research paper", "scientific study"
+        ],
+        "AI Project": [
+            "artificial intelligence", "ai agent",
+            "machine learning", "deep learning",
+            "large language model", "llm",
+            "gpt", "autonomous ai"
+        ],
+        "DeFi Project": [
+            "decentralized finance", "defi",
+            "liquidity pool", "yield farming",
+            "decentralized exchange", "dex"
+        ],
+        "Automation": [
+            "autofarm", "auto farm", "multi-account",
+            "farming bot", "claimer bot",
+            "automated farming", "automation bot",
+            "automation", "automated"
+        ],
+        "Developer Tool": [
+            "toolkit", "utility", "sdk",
+            "developer library"
+        ]
+    }
+
+    for category, keywords in rules.items():
+        if any(word in text for word in keywords):
+            categories.append(category)
+
+    if not categories:
+        categories.append("General Airdrop Project")
+
+    return categories
+
 def classify_repository(name, description, topics):
     searchable = " ".join([
         name or "", description or "", " ".join(topics or [])
@@ -78,7 +177,6 @@ def discover_projects():
     seen = set()
     successful_queries = 0
     failed_queries = 0
-
     for query in SEARCH_QUERIES:
         try:
             data = _github_request(query)
@@ -93,6 +191,7 @@ def discover_projects():
                 matches, bot_matches, status = classify_repository(
                     name, description, topics
                 )
+                project_type = classify_project_type(name, description, topics)
                 if not matches:
                     continue
 
@@ -107,6 +206,7 @@ def discover_projects():
                     "topics": topics,
                     "discovery_matches": matches,
                     "discovery_status": status,
+                    "project_type": project_type,
                     "bot_matches": bot_matches,
                     "updated_at": item.get("updated_at") or "",
                     "source": "GitHub public repository search",
@@ -240,6 +340,7 @@ def rank_projects(project_list):
     )
 
 def build_dashboard(project_list):
+    project_list = merge_review_history(project_list)
     totals = {"verified": 0, "missing": 0, "unverified": 0}
     projects_with_unverified = 0
     rows = []
@@ -270,13 +371,35 @@ def build_dashboard(project_list):
             "recommendation": recommend_project(project),
             "github_url": project.get("github_url") or "",
             "website_url": project.get("website_url") or "",
+            "website_check": check_website(project),
             "discovery_status": project.get("discovery_status", "Needs Review"),
+            "project_types": project.get("project_type") or ["Unknown"],
+            "project_type": ", ".join(project.get("project_type") or ["Unknown"]),
+            "discovery_matches": project.get("discovery_matches") or [],
             "bot_matches": project.get("bot_matches") or [],
             "updated_at": project.get("updated_at") or "",
         })
 
+    categories = [
+        "Automation",
+        "Tracker / Calendar",
+        "Developer Tool",
+        "Research",
+        "AI Project",
+        "DeFi Project",
+        "General Airdrop Project",
+    ]
+
+    category_counts = {
+        category: sum(
+            category in row["project_types"] for row in rows
+        )
+        for category in categories
+    }
+
     return {
         "projects": rows,
+        "category_counts": category_counts,
         "project_count": len(rows),
         "verified_evidence": totals["verified"],
         "missing_evidence": totals["missing"],
