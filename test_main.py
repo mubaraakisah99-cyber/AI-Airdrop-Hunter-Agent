@@ -1,3 +1,4 @@
+
 import unittest
 import main
 
@@ -43,5 +44,18 @@ class TestAirdropHunter(unittest.TestCase):
         self.assertEqual(result["project_count"], 0)
 
 
+class TestHealthEndpoint(unittest.TestCase):
+
+    def test_health_returns_ok(self):
+        import app as flask_app
+
+        client = flask_app.app.test_client()
+        response = client.get("/health")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.get_json()["status"], "ok")
+
+
 if __name__ == "__main__":
     unittest.main()
+

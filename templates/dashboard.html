@@ -46,7 +46,7 @@ footer{border-top:1px solid #293750;padding-top:18px;margin-top:35px;color:#93a3
 <div class="card"><h2>Projects discovered</h2><div class="number">{{ data.project_count }}</div></div>
 <div class="card"><h2>Gno registry records</h2><div class="number">{{ data.gno_project_count if data.gno_project_count is not none else "—" }}</div></div>
 <div class="card"><h2>Evidence verified</h2><div class="number">{{ data.verified_evidence }}</div></div>
-<div class="card"><h2>Network status</h2><div class="number" style="font-size:20px">{{ data.gno_status }}</div></div>
+<div class="card"><h2>Network status</h2><div class="number" style="font-size:20px">{{ data.gno_network_status }}</div><p>Network: {{ data.gno_network }}</p></div>
 </div>
 </section>
 
@@ -145,7 +145,8 @@ No matching keywords recorded
 <h2>On-chain Project Registry</h2>
 <div class="card">
 <p>Registry records: {{ data.gno_project_count if data.gno_project_count is not none else "Not available" }}</p>
-<p>Connection: {{ data.gno_status }}</p>
+<p>Network: {{ data.gno_network_status }} ({{ data.gno_network }})</p>
+<p>Realm: {{ data.gno_status }}</p>
 <p>Project registration interface is under development.</p>
 </div>
 </section>

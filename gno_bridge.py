@@ -2,10 +2,39 @@ import os
 import subprocess
 import re
 import shutil
+import urllib.request
+import json
 
 GNOKEY = os.getenv("GNOKEY") or shutil.which("gnokey")
-RPC = os.getenv("GNO_RPC", "tcp://127.0.0.1:26657")
-REALM = os.getenv("GNO_REALM", "gno.land/r/dev/airdropregistry")
+RPC = os.getenv(
+    "GNO_RPC",
+    "https://rpc.onyx.testnets.gno.land:443"
+)
+REALM = os.getenv(
+    "GNO_REALM",
+    "gno.land/r/dev/airdropregistry"
+)
+
+
+def get_network_status():
+    try:
+        url = RPC.rstrip("/") + "/status"
+
+        with urllib.request.urlopen(url, timeout=10) as response:
+            result = json.loads(response.read().decode("utf-8"))
+
+        network = result["result"]["node_info"]["network"]
+
+        return {
+            "connected": True,
+            "network": network
+        }
+
+    except Exception:
+        return {
+            "connected": False,
+            "network": "Unavailable"
+        }
 
 
 def get_project_count():
