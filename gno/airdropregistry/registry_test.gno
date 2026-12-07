@@ -1,4 +1,3 @@
-
 package airdropregistry
 
 import "testing"
@@ -12,10 +11,9 @@ func TestProjectRegistry(cur realm, t *testing.T) {
     )
 
     if GetProjectCount() != 1 {
-        t.Fatal("Project count test failed")
+        t.Fatal("Alpha count test failed")
     }
 
-    // Test project retrieval.
     project := GetProject(0)
 
     if project.Name != "Alpha" {
@@ -23,14 +21,29 @@ func TestProjectRegistry(cur realm, t *testing.T) {
     }
 
     if project.Website != "https://alpha.example" {
-        t.Fatal("Project website test failed")
+        t.Fatal("Website test failed")
     }
 
-    // Test invalid index.
-    invalidProject := GetProject(10)
+    if project.EvidenceNote != "Official website available" {
+        t.Fatal("Evidence note test failed")
+    }
 
-    if invalidProject.Name != "" {
-        t.Fatal("Invalid index should return an empty project")
+    // Test second project.
+    AddProject(
+        cross(cur),
+        "Beta",
+        "https://beta.example",
+        "Beta official website",
+    )
+
+    if GetProjectCount() != 2 {
+        t.Fatal("Beta was not added")
+    }
+
+    beta := GetProject(1)
+
+    if beta.Name != "Beta" {
+        t.Fatal("Second project retrieval failed")
     }
 
     // Test duplicate prevention.
@@ -41,15 +54,53 @@ func TestProjectRegistry(cur realm, t *testing.T) {
         "Duplicate project",
     )
 
-    if GetProjectCount() != 1 {
+    if GetProjectCount() != 2 {
         t.Fatal("Duplicate project was added")
+    }
+
+    // Test empty name prevention.
+    AddProject(
+        cross(cur),
+        "",
+        "https://empty.example",
+        "Empty name test",
+    )
+
+    if GetProjectCount() != 2 {
+        t.Fatal("Empty name project was added")
+    }
+
+    // Test invalid index.
+    invalidProject := GetProject(10)
+
+    if invalidProject.Name != "" {
+        t.Fatal("Invalid index test failed")
     }
 
     // Test rendering.
     page := Render("")
 
-    if page == "" {
-        t.Fatal("Render test failed")
+    if !contains(page, "Alpha") {
+        t.Fatal("Render is missing Alpha")
+    }
+
+    if !contains(page, "Beta") {
+        t.Fatal("Render is missing Beta")
     }
 }
 
+// contains checks whether text appears in a string.
+func contains(text string, search string) bool {
+    return len(text) >= len(search) &&
+        (text == search ||
+        findText(text, search))
+}
+
+func findText(text string, search string) bool {
+    for i := 0; i <= len(text)-len(search); i++ {
+        if text[i:i+len(search)] == search {
+            return true
+        }
+    }
+    return false
+}
