@@ -1,4 +1,3 @@
-
 package airdropregistry
 
 type Project struct {
@@ -61,4 +60,3 @@ func Render(path string) string {
 
     return output
 }
-
