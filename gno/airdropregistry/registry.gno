@@ -45,6 +45,20 @@ func GetProjectByName(name string) Project {
 
     return Project{}
 }
+
+// UpdateProject updates an existing project's public information.
+func UpdateProject(_ realm, name string, website string, evidenceNote string) bool {
+    for i, project := range projects {
+        if project.Name == name {
+            projects[i].Website = website
+            projects[i].EvidenceNote = evidenceNote
+            return true
+        }
+    }
+
+    return false
+}
+
 // GetProject returns a project by its index.
 func GetProject(index int) Project {
     if index < 0 || index >= len(projects) {

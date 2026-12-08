@@ -41,6 +41,40 @@ if missing.Name != "" {
         t.Fatal("Evidence note test failed")
     }
 
+// Test updating an existing project.
+updated := UpdateProject(
+    cross(cur),
+    "Alpha",
+    "https://alpha-updated.example",
+    "Updated evidence",
+)
+
+if !updated {
+    t.Fatal("UpdateProject failed")
+}
+
+alpha := GetProjectByName("Alpha")
+
+if alpha.Website != "https://alpha-updated.example" {
+    t.Fatal("Website was not updated")
+}
+
+if alpha.EvidenceNote != "Updated evidence" {
+    t.Fatal("Evidence note was not updated")
+}
+
+// Test updating a project that does not exist.
+missingUpdate := UpdateProject(
+    cross(cur),
+    "Unknown",
+    "https://unknown.example",
+    "Unknown evidence",
+)
+
+if missingUpdate {
+    t.Fatal("Unknown project should not be updated")
+}
+
     // Test second project.
     AddProject(
         cross(cur),
