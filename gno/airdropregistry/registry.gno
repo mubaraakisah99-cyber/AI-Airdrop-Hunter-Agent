@@ -10,9 +10,9 @@ var projects []Project
 
 // AddProject stores public project information without duplicates.
 func AddProject(_ realm, name string, website string, evidenceNote string) int {
-    if name == "" || website == "" || evidenceNote == "" {
-        return len(projects)
-    }
+    if name == "" || !isValidWebsite(website) || evidenceNote == "" {
+    return len(projects)
+}
 
     for _, existing := range projects {
         if existing.Name == name {
@@ -28,6 +28,11 @@ func AddProject(_ realm, name string, website string, evidenceNote string) int {
 
     projects = append(projects, project)
     return len(projects)
+}
+
+// isValidWebsite checks for an HTTPS website address.
+func isValidWebsite(website string) bool {
+    return len(website) > 8 && website[:8] == "https://"
 }
 
 // GetProjectCount returns the number of saved projects.
@@ -48,6 +53,9 @@ func GetProjectByName(name string) Project {
 
 // UpdateProject updates an existing project's public information.
 func UpdateProject(_ realm, name string, website string, evidenceNote string) bool {
+    if name == "" || !isValidWebsite(website) || evidenceNote == "" {
+        return false
+    }
     for i, project := range projects {
         if project.Name == name {
             projects[i].Website = website
