@@ -35,6 +35,16 @@ func GetProjectCount() int {
     return len(projects)
 }
 
+// GetProjectByName finds a project using its name.
+func GetProjectByName(name string) Project {
+    for _, project := range projects {
+        if project.Name == name {
+            return project
+        }
+    }
+
+    return Project{}
+}
 // GetProject returns a project by its index.
 func GetProject(index int) Project {
     if index < 0 || index >= len(projects) {

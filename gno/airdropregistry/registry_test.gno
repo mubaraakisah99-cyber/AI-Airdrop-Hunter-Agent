@@ -20,6 +20,19 @@ func TestProjectRegistry(cur realm, t *testing.T) {
         t.Fatal("GetProject returned the wrong project")
     }
 
+// Test finding a project by name.
+found := GetProjectByName("Alpha")
+
+if found.Name != "Alpha" {
+    t.Fatal("GetProjectByName failed")
+}
+
+missing := GetProjectByName("Unknown")
+
+if missing.Name != "" {
+    t.Fatal("Unknown project should return an empty project")
+}
+
     if project.Website != "https://alpha.example" {
         t.Fatal("Website test failed")
     }

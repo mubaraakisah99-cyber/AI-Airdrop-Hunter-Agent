@@ -57,3 +57,18 @@ Onyx deployment has not yet been verified. Local tests do not prove that a Realm
 ## License
 
 MIT License. See the `LICENSE` file.
+
+## Project Lookup
+
+The registry supports searching for projects by name.
+
+### GetProjectByName
+
+Returns a project when its name matches the requested name.
+
+If no matching project exists, it returns an empty Project.
+
+Example:
+
+```go
+project := GetProjectByName("Alpha")
