@@ -74,6 +74,18 @@ func TestProjectRegistry(cur realm, t *testing.T) {
         t.Fatal("Unknown project should not be updated")
     }
 
+// Test rejecting HTTP website during update.
+invalidUpdate := UpdateProject(
+    cross(cur),
+    "Alpha",
+    "http://alpha-invalid.example",
+    "Invalid website test",
+)
+
+if invalidUpdate {
+    t.Fatal("HTTP website should not be accepted during update")
+}
+
     // Test second project.
     AddProject(
         cross(cur),
@@ -138,6 +150,18 @@ func TestProjectRegistry(cur realm, t *testing.T) {
     if GetProjectCount() != 2 {
         t.Fatal("Project without evidence was added")
     }
+
+// Test invalid HTTP website prevention.
+AddProject(
+    cross(cur),
+    "InvalidWebsite",
+    "http://example.com",
+    "Invalid website test",
+)
+
+if GetProjectCount() != 2 {
+    t.Fatal("HTTP website should not be accepted")
+}
 
     // Test invalid index.
     invalidProject := GetProject(10)
