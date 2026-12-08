@@ -115,6 +115,30 @@ func TestProjectRegistry(cur realm, t *testing.T) {
         t.Fatal("Empty name project was added")
     }
 
+    // Test missing website prevention.
+    AddProject(
+        cross(cur),
+        "NoWebsite",
+        "",
+        "Evidence available",
+    )
+
+    if GetProjectCount() != 2 {
+        t.Fatal("Project without website was added")
+    }
+
+    // Test missing evidence prevention.
+    AddProject(
+        cross(cur),
+        "NoEvidence",
+        "https://no-evidence.example",
+        "",
+    )
+
+    if GetProjectCount() != 2 {
+        t.Fatal("Project without evidence was added")
+    }
+
     // Test invalid index.
     invalidProject := GetProject(10)
     if invalidProject.Name != "" {

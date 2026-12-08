@@ -10,7 +10,7 @@ var projects []Project
 
 // AddProject stores public project information without duplicates.
 func AddProject(_ realm, name string, website string, evidenceNote string) int {
-    if name == "" {
+    if name == "" || website == "" || evidenceNote == "" {
         return len(projects)
     }
 
