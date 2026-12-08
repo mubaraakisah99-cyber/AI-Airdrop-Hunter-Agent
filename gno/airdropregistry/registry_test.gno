@@ -1,3 +1,4 @@
+
 package airdropregistry
 
 import "testing"
@@ -20,19 +21,6 @@ func TestProjectRegistry(cur realm, t *testing.T) {
         t.Fatal("GetProject returned the wrong project")
     }
 
-// Test finding a project by name.
-found := GetProjectByName("Alpha")
-
-if found.Name != "Alpha" {
-    t.Fatal("GetProjectByName failed")
-}
-
-missing := GetProjectByName("Unknown")
-
-if missing.Name != "" {
-    t.Fatal("Unknown project should return an empty project")
-}
-
     if project.Website != "https://alpha.example" {
         t.Fatal("Website test failed")
     }
@@ -41,39 +29,50 @@ if missing.Name != "" {
         t.Fatal("Evidence note test failed")
     }
 
-// Test updating an existing project.
-updated := UpdateProject(
-    cross(cur),
-    "Alpha",
-    "https://alpha-updated.example",
-    "Updated evidence",
-)
+    // Test finding a project by name.
+    found := GetProjectByName("Alpha")
+    if found.Name != "Alpha" {
+        t.Fatal("GetProjectByName failed")
+    }
 
-if !updated {
-    t.Fatal("UpdateProject failed")
-}
+    missing := GetProjectByName("Unknown")
+    if missing.Name != "" {
+        t.Fatal("Unknown project should return an empty project")
+    }
 
-alpha := GetProjectByName("Alpha")
+    // Test updating an existing project.
+    updated := UpdateProject(
+        cross(cur),
+        "Alpha",
+        "https://alpha-updated.example",
+        "Updated evidence",
+    )
 
-if alpha.Website != "https://alpha-updated.example" {
-    t.Fatal("Website was not updated")
-}
+    if !updated {
+        t.Fatal("UpdateProject failed")
+    }
 
-if alpha.EvidenceNote != "Updated evidence" {
-    t.Fatal("Evidence note was not updated")
-}
+    alpha := GetProjectByName("Alpha")
 
-// Test updating a project that does not exist.
-missingUpdate := UpdateProject(
-    cross(cur),
-    "Unknown",
-    "https://unknown.example",
-    "Unknown evidence",
-)
+    if alpha.Website != "https://alpha-updated.example" {
+        t.Fatal("Website was not updated")
+    }
 
-if missingUpdate {
-    t.Fatal("Unknown project should not be updated")
-}
+    if alpha.EvidenceNote != "Updated evidence" {
+        t.Fatal("Evidence note was not updated")
+    }
+
+    // Test updating a project that does not exist.
+    missingUpdate := UpdateProject(
+        cross(cur),
+        "Unknown",
+        "https://unknown.example",
+        "Unknown evidence",
+    )
+
+    if missingUpdate {
+        t.Fatal("Unknown project should not be updated")
+    }
 
     // Test second project.
     AddProject(
@@ -88,7 +87,6 @@ if missingUpdate {
     }
 
     beta := GetProject(1)
-
     if beta.Name != "Beta" {
         t.Fatal("Second project retrieval failed")
     }
@@ -119,7 +117,6 @@ if missingUpdate {
 
     // Test invalid index.
     invalidProject := GetProject(10)
-
     if invalidProject.Name != "" {
         t.Fatal("Invalid index test failed")
     }
@@ -134,13 +131,33 @@ if missingUpdate {
     if !contains(page, "Beta") {
         t.Fatal("Render is missing Beta")
     }
+
+    // Test removing an existing project.
+    removed := RemoveProject(cross(cur), "Beta")
+
+    if !removed {
+        t.Fatal("RemoveProject failed")
+    }
+
+    if GetProjectCount() != 1 {
+        t.Fatal("Project count after removal is incorrect")
+    }
+
+    if GetProjectByName("Beta").Name != "" {
+        t.Fatal("Removed project still exists")
+    }
+
+    // Test removing a project that does not exist.
+    missingRemoval := RemoveProject(cross(cur), "Unknown")
+
+    if missingRemoval {
+        t.Fatal("Unknown project should not be removed")
+    }
 }
 
-// contains checks whether text appears in a string.
 func contains(text string, search string) bool {
     return len(text) >= len(search) &&
-        (text == search ||
-        findText(text, search))
+        (text == search || findText(text, search))
 }
 
 func findText(text string, search string) bool {
