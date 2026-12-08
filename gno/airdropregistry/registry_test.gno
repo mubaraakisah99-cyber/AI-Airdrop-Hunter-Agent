@@ -169,6 +169,16 @@ if GetProjectCount() != 2 {
         t.Fatal("Invalid index test failed")
     }
 
+// Test project scores.
+AddProjectWithScores(
+    cross(cur),
+    "Gamma",
+    "https://gamma.example",
+    "Security review completed",
+    90,
+    100,
+)
+
     // Test rendering.
     page := Render("")
 
@@ -187,7 +197,7 @@ if GetProjectCount() != 2 {
         t.Fatal("RemoveProject failed")
     }
 
-    if GetProjectCount() != 1 {
+    if GetProjectCount() != 2 {
         t.Fatal("Project count after removal is incorrect")
     }
 

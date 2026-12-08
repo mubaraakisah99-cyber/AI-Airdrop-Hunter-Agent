@@ -133,10 +133,28 @@ func Render(path string) string {
         output += "## " + project.Name + "\n"
         output += "Website: " + project.Website + "\n"
         output += "Evidence: " + project.EvidenceNote + "\n"
-        output += "Safety Score: " + string(project.SafetyScore) + "\n"
-        output += "Evidence Score: " + string(project.EvidenceScore) + "\n\n"
+        output += "Safety Score: " + intToString(project.SafetyScore) + "\n"
+        output += "Evidence Score: " + intToString(project.EvidenceScore) + "\n\n"
     }
 
     return output
 }
 
+
+// Converts an integer from 0 to 100 into decimal text.
+func intToString(n int) string {
+    if n == 0 {
+        return "0"
+    }
+
+    digits := "0123456789"
+    result := ""
+
+    for n > 0 {
+        digit := n % 10
+        result = digits[digit:digit+1] + result
+        n = n / 10
+    }
+
+    return result
+}
