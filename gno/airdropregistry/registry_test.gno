@@ -169,6 +169,30 @@ if GetProjectCount() != 2 {
         t.Fatal("Invalid index test failed")
     }
 
+    // Test rejecting an incomplete HTTPS URL.
+    AddProject(
+        cross(cur),
+        "InvalidDomain",
+        "https://",
+        "Invalid domain test",
+    )
+
+    if GetProjectCount() != 2 {
+        t.Fatal("Incomplete HTTPS URL should not be accepted")
+    }
+
+    // Test rejecting a malformed domain.
+    AddProject(
+        cross(cur),
+        "MalformedDomain",
+        "https://.example.com",
+        "Malformed domain test",
+    )
+
+    if GetProjectCount() != 2 {
+        t.Fatal("Malformed domain should not be accepted")
+    }
+
 // Test project scores.
 AddProjectWithScores(
     cross(cur),
@@ -178,6 +202,48 @@ AddProjectWithScores(
     90,
     100,
 )
+
+    // Test updating project scores.
+    scoreUpdated := UpdateProjectScores(
+        cross(cur),
+        "Gamma",
+        85,
+        95,
+    )
+
+    if !scoreUpdated {
+        t.Fatal("UpdateProjectScores failed")
+    }
+
+    gamma := GetProjectByName("Gamma")
+
+    if gamma.SafetyScore != 85 || gamma.EvidenceScore != 95 {
+        t.Fatal("Project scores were not updated")
+    }
+
+    // Reject invalid scores.
+    invalidScores := UpdateProjectScores(
+        cross(cur),
+        "Gamma",
+        120,
+        95,
+    )
+
+    if invalidScores {
+        t.Fatal("Invalid scores should not be accepted")
+    }
+
+    // Reject updating an unknown project.
+    unknownScores := UpdateProjectScores(
+        cross(cur),
+        "Unknown",
+        80,
+        80,
+    )
+
+    if unknownScores {
+        t.Fatal("Unknown project scores should not be updated")
+    }
 
     // Test rendering.
     page := Render("")

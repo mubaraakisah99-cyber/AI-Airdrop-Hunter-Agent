@@ -12,7 +12,39 @@ var projects []Project
 
 // Checks whether a website uses HTTPS.
 func isValidWebsite(website string) bool {
-    return len(website) > 8 && website[:8] == "https://"
+    if len(website) <= 8 {
+        return false
+    }
+
+    if website[:8] != "https://" {
+        return false
+    }
+
+    domain := website[8:]
+
+    if domain == "" || domain[0] == '.' {
+        return false
+    }
+
+    if !containsCharacter(domain, ".") {
+        return false
+    }
+
+    if domain[len(domain)-1] == '.' {
+        return false
+    }
+
+    return true
+}
+
+func containsCharacter(value string, character string) bool {
+    for i := 0; i < len(value); i++ {
+        if value[i:i+1] == character {
+            return true
+        }
+    }
+
+    return false
 }
 
 // AddProject stores a project without scores.
@@ -157,4 +189,31 @@ func intToString(n int) string {
     }
 
     return result
+}
+
+// UpdateProjectScores updates the scores of an existing project.
+func UpdateProjectScores(
+    _ realm,
+    name string,
+    safetyScore int,
+    evidenceScore int,
+) bool {
+    if name == "" {
+        return false
+    }
+
+    if safetyScore < 0 || safetyScore > 100 ||
+        evidenceScore < 0 || evidenceScore > 100 {
+        return false
+    }
+
+    for i, project := range projects {
+        if project.Name == name {
+            projects[i].SafetyScore = safetyScore
+            projects[i].EvidenceScore = evidenceScore
+            return true
+        }
+    }
+
+    return false
 }

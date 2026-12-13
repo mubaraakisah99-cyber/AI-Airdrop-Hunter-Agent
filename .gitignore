@@ -220,3 +220,16 @@ __marimo__/
 .streamlit/secrets.toml
 # Local human review history
 data/review_history.json
+
+# Local application data
+data/activity_history.json
+data/review_history.json
+
+# Local backups
+*.backup
+*.backup0
+*.bak
+
+# Local secrets and environment files
+.env.*
+!.env.example
