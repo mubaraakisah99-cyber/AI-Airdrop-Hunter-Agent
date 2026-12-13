@@ -12,7 +12,7 @@ RPC = os.getenv(
 )
 REALM = os.getenv(
     "GNO_REALM",
-    "gno.land/r/dev/airdropregistry"
+    "gno.land/r/g1fp90ratl6de0d2l6vg0jlrq7dtfvrppk2fwaum/airdroptrust"
 )
 
 
